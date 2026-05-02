@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Libros — LibreriaDB{% endblock %}
+{% block page_title %}Libros{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h2>📚 Catálogo de Libros</h2>
+  <button class="btn btn-primary" onclick="openModal('addLibroModal')">
+    <i class="fa fa-plus"></i> Nuevo libro
+  </button>
+</div>
+
+<div class="table-card">
+  <div class="table-header">
+    <h3>Libros ({{ libros|length }})</h3>
+    <input class="search-box" id="searchLibros" placeholder="🔍 Buscar..."
+           oninput="filterTable('searchLibros','librosTable')"/>
+  </div>
+  <div class="table-scroll">
+    <table id="librosTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Título</th>
+          <th>Autor</th>
+          <th>ISBN</th>
+          <th>Precio</th>
+          <th>Stock</th>
+          <th>Categoría</th>
+          <th>Año</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in libros %}
+        <tr>
+          <td>{{ l.id }}</td>
+          <td>
+            <strong>{{ l.titulo }}</strong>
+            {% if l.editorial %}<br><span class="muted">{{ l.editorial }}</span>{% endif %}
+          </td>
+          <td>{{ l.autor or '—' }}</td>
+          <td>{{ l.isbn or '—' }}</td>
+          <td>${{ "{:,.2f}".format(l.precio or 0) }}</td>
+          <td>
+            <span class="badge {{ 'badge-red' if (l.stock or 0) < 5 else 'badge-green' }}">
+              {{ l.stock or 0 }}
+            </span>
+          </td>
+          <td>{{ l.categoria_nombre or '—' }}</td>
+          <td>{{ l.anio_publicacion or '—' }}</td>
+          <td class="actions">
+            <button class="btn btn-secondary btn-sm btn-icon"
+              onclick="editLibro(
+                {{ l.id }},
+                {{ l.titulo|tojson }},
+                {{ (l.autor or '')|tojson }},
+                {{ (l.isbn or '')|tojson }},
+                {{ l.precio or 0 }},
+                {{ l.stock or 0 }},
+                {{ (l.categoria_id|string if l.categoria_id else '')|tojson }},
+                {{ (l.editorial or '')|tojson }},
+                {{ (l.anio_publicacion|string if l.anio_publicacion else '')|tojson }},
+                {{ (l.descripcion or '')|tojson }}
+              )">
+              <i class="fa fa-pen"></i>
+            </button>
+            <button class="btn btn-danger btn-sm btn-icon"
+              onclick="confirmDelete('{{ url_for('delete_libro', id=l.id) }}', '{{ l.titulo|replace("'","\\'") }}')">
+              <i class="fa fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="9" class="empty">
+            <i class="fa fa-book"></i> Sin libros registrados
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── Modal Agregar ── -->
+<div class="modal-overlay" id="addLibroModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>➕ Nuevo Libro</h3>
+      <button class="modal-close" onclick="closeModal('addLibroModal')">
+        <i class="fa fa-times"></i>
+      </button>
+    </div>
+    <form method="POST" action="{{ url_for('add_libro') }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Título *</label>
+          <input name="titulo" required/>
+        </div>
+        <div class="form-group">
+          <label>Autor *</label>
+          <input name="autor" required/>
+        </div>
+        <div class="form-group">
+          <label>ISBN</label>
+          <input name="isbn"/>
+        </div>
+        <div class="form-group">
+          <label>Editorial</label>
+          <input name="editorial"/>
+        </div>
+        <div class="form-group">
+          <label>Precio *</label>
+          <input name="precio" type="number" step="0.01" min="0" required/>
+        </div>
+        <div class="form-group">
+          <label>Stock *</label>
+          <input name="stock" type="number" min="0" required/>
+        </div>
+        <div class="form-group">
+          <label>Categoría</label>
+          <select name="categoria_id">
+            <option value="">— Sin categoría —</option>
+            {% for c in categorias %}
+            <option value="{{ c.id }}">{{ c.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Año de publicación</label>
+          <input name="anio_publicacion" type="number" min="1000" max="2099"/>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:14px">
+        <label>Descripción</label>
+        <textarea name="descripcion" rows="3"></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+          <i class="fa fa-save"></i> Guardar
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addLibroModal')">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal Editar ── -->
+<div class="modal-overlay" id="editLibroModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>✏️ Editar Libro</h3>
+      <button class="modal-close" onclick="closeModal('editLibroModal')">
+        <i class="fa fa-times"></i>
+      </button>
+    </div>
+    <form method="POST" id="editLibroForm" action="">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Título *</label>
+          <input name="titulo" id="elTitulo" required/>
+        </div>
+        <div class="form-group">
+          <label>Autor *</label>
+          <input name="autor" id="elAutor" required/>
+        </div>
+        <div class="form-group">
+          <label>ISBN</label>
+          <input name="isbn" id="elIsbn"/>
+        </div>
+        <div class="form-group">
+          <label>Editorial</label>
+          <input name="editorial" id="elEditorial"/>
+        </div>
+        <div class="form-group">
+          <label>Precio *</label>
+          <input name="precio" id="elPrecio" type="number" step="0.01" min="0" required/>
+        </div>
+        <div class="form-group">
+          <label>Stock *</label>
+          <input name="stock" id="elStock" type="number" min="0" required/>
+        </div>
+        <div class="form-group">
+          <label>Categoría</label>
+          <select name="categoria_id" id="elCat">
+            <option value="">— Sin categoría —</option>
+            {% for c in categorias %}
+            <option value="{{ c.id }}">{{ c.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Año de publicación</label>
+          <input name="anio_publicacion" id="elAnio" type="number" min="1000" max="2099"/>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:14px">
+        <label>Descripción</label>
+        <textarea name="descripcion" id="elDesc" rows="3"></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+          <i class="fa fa-save"></i> Actualizar
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editLibroModal')">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function editLibro(id, titulo, autor, isbn, precio, stock, catId, editorial, anio, desc) {
+  document.getElementById('editLibroForm').action = `/libros/edit/${id}`;
+  document.getElementById('elTitulo').value    = titulo;
+  document.getElementById('elAutor').value     = autor;
+  document.getElementById('elIsbn').value      = isbn;
+  document.getElementById('elEditorial').value = editorial;
+  document.getElementById('elPrecio').value    = precio;
+  document.getElementById('elStock').value     = stock;
+  document.getElementById('elAnio').value      = anio;
+  document.getElementById('elDesc').value      = desc;
+
+  // Seleccionar la categoría correcta
+  var sel = document.getElementById('elCat');
+  for (var i = 0; i < sel.options.length; i++) {
+    sel.options[i].selected = (sel.options[i].value == String(catId));
+  }
+
+  openModal('editLibroModal');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Detalle Ventas — LibreriaDB{% endblock %}
+{% block page_title %}Detalle de Ventas{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h2>📋 Detalle de Ventas</h2>
+  <button class="btn btn-primary" onclick="openModal('addDetModal')">
+    <i class="fa fa-plus"></i> Nuevo detalle
+  </button>
+</div>
+
+<div class="table-card">
+  <div class="table-header">
+    <h3>Registros ({{ detalle|length }})</h3>
+    <input class="search-box" id="searchDet" placeholder="🔍 Buscar..."
+           oninput="filterTable('searchDet','detTable')"/>
+  </div>
+  <div class="table-scroll">
+    <table id="detTable">
+      <thead>
+        <tr><th>#</th><th>Venta</th><th>Libro</th><th>Cantidad</th><th>Precio Unit.</th><th>Subtotal</th><th>Acciones</th></tr>
+      </thead>
+      <tbody>
+        {% for d in detalle %}
+        <tr>
+          <td>{{ d.id }}</td>
+          <td>
+            <a href="{{ url_for('ver_venta', id=d.venta_id) }}">#{{ d.venta_id }}
+              {% if d.cliente %}<span class="muted"> – {{ d.cliente }}</span>{% endif %}
+            </a>
+          </td>
+          <td>{{ d.titulo or '—' }}</td>
+          <td>{{ d.cantidad }}</td>
+          <td>${{ "{:,.2f}".format(d.precio_unitario) }}</td>
+          <td><strong>${{ "{:,.2f}".format(d.cantidad * d.precio_unitario) }}</strong></td>
+          <td class="actions">
+            <button class="btn btn-secondary btn-sm btn-icon"
+              onclick="editDet({{ d.id }}, {{ d.venta_id }}, {{ d.libro_id or 0 }}, {{ d.cantidad }}, {{ d.precio_unitario }})">
+              <i class="fa fa-pen"></i>
+            </button>
+            <button class="btn btn-danger btn-sm btn-icon"
+              onclick="confirmDelete('{{ url_for('delete_detalle', id=d.id) }}', 'Detalle #{{ d.id }}')">
+              <i class="fa fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty"><i class="fa fa-list"></i> Sin registros</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── Modal Agregar ── -->
+<div class="modal-overlay" id="addDetModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>➕ Nuevo Detalle</h3>
+      <button class="modal-close" onclick="closeModal('addDetModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <form method="POST" action="{{ url_for('add_detalle') }}">
+      <div class="form-group"><label>Venta *</label>
+        <select name="venta_id" required>
+          {% for v in ventas_lst %}
+          <option value="{{ v.id }}">#{{ v.id }} — {{ v.cliente }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin-top:14px"><label>Libro *</label>
+        <select name="libro_id" required>
+          {% for l in libros_lst %}
+          <option value="{{ l.id }}">{{ l.titulo }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin-top:14px"><label>Cantidad *</label>
+        <input name="cantidad" type="number" min="1" required/>
+      </div>
+      <div class="form-group" style="margin-top:14px"><label>Precio unitario *</label>
+        <input name="precio_unitario" type="number" step="0.01" min="0" required/>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Guardar</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addDetModal')">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal Editar ── -->
+<div class="modal-overlay" id="editDetModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>✏️ Editar Detalle</h3>
+      <button class="modal-close" onclick="closeModal('editDetModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <form method="POST" id="editDetForm" action="">
+      <div class="form-group"><label>Venta *</label>
+        <select name="venta_id" id="edVenta" required>
+          {% for v in ventas_lst %}
+          <option value="{{ v.id }}">#{{ v.id }} — {{ v.cliente }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin-top:14px"><label>Libro *</label>
+        <select name="libro_id" id="edLibro" required>
+          {% for l in libros_lst %}
+          <option value="{{ l.id }}">{{ l.titulo }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin-top:14px"><label>Cantidad *</label>
+        <input name="cantidad" id="edCant" type="number" min="1" required/>
+      </div>
+      <div class="form-group" style="margin-top:14px"><label>Precio unitario *</label>
+        <input name="precio_unitario" id="edPrecio" type="number" step="0.01" required/>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Actualizar</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editDetModal')">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function editDet(id, ventaId, libroId, cantidad, precio) {
+  document.getElementById('editDetForm').action = `/detalle-ventas/edit/${id}`;
+  // Set venta select
+  var selV = document.getElementById('edVenta');
+  for (var i = 0; i < selV.options.length; i++) {
+    selV.options[i].selected = (selV.options[i].value == String(ventaId));
+  }
+  // Set libro select
+  var selL = document.getElementById('edLibro');
+  for (var i = 0; i < selL.options.length; i++) {
+    selL.options[i].selected = (selL.options[i].value == String(libroId));
+  }
+  document.getElementById('edCant').value   = cantidad;
+  document.getElementById('edPrecio').value = precio;
+  openModal('editDetModal');
+}
+</script>
+{% endblock %}

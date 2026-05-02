@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Categorías — LibreriaDB{% endblock %}
+{% block page_title %}Categorías{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h2>🏷️ Categorías</h2>
+  <button class="btn btn-primary" onclick="openModal('addCatModal')">
+    <i class="fa fa-plus"></i> Nueva categoría
+  </button>
+</div>
+
+<div class="table-card">
+  <div class="table-header">
+    <h3>Categorías ({{ categorias|length }})</h3>
+    <input class="search-box" id="searchCats" placeholder="🔍 Buscar..."
+           oninput="filterTable('searchCats','catsTable')"/>
+  </div>
+  <table id="catsTable">
+    <thead>
+      <tr><th>#</th><th>Nombre</th><th>Descripción</th><th>Libros</th><th>Acciones</th></tr>
+    </thead>
+    <tbody>
+      {% for c in categorias %}
+      <tr>
+        <td>{{ c.id }}</td>
+        <td><strong>{{ c.nombre }}</strong></td>
+        <td>{{ c.descripcion or '—' }}</td>
+        <td><span class="badge badge-blue">{{ c.total }} libros</span></td>
+        <td class="actions">
+          <button class="btn btn-secondary btn-sm btn-icon"
+            onclick="editCat({{ c.id }}, {{ c.nombre|tojson }}, {{ (c.descripcion or '')|tojson }})">
+            <i class="fa fa-pen"></i>
+          </button>
+          <button class="btn btn-danger btn-sm btn-icon"
+            onclick="confirmDelete('{{ url_for('delete_categoria', id=c.id) }}', '{{ c.nombre|replace("'","\\'") }}')">
+            <i class="fa fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="empty"><i class="fa fa-tags"></i> Sin categorías registradas</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ── Modal Agregar ── -->
+<div class="modal-overlay" id="addCatModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>➕ Nueva Categoría</h3>
+      <button class="modal-close" onclick="closeModal('addCatModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <form method="POST" action="{{ url_for('add_categoria') }}">
+      <div class="form-group"><label>Nombre *</label><input name="nombre" required/></div>
+      <div class="form-group" style="margin-top:14px"><label>Descripción</label><textarea name="descripcion"></textarea></div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Guardar</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addCatModal')">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal Editar ── -->
+<div class="modal-overlay" id="editCatModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>✏️ Editar Categoría</h3>
+      <button class="modal-close" onclick="closeModal('editCatModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <form method="POST" id="editCatForm" action="">
+      <div class="form-group"><label>Nombre *</label><input name="nombre" id="ecNombre" required/></div>
+      <div class="form-group" style="margin-top:14px"><label>Descripción</label><textarea name="descripcion" id="ecDesc"></textarea></div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Actualizar</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editCatModal')">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function editCat(id, nombre, desc) {
+  document.getElementById('editCatForm').action = `/categorias/edit/${id}`;
+  document.getElementById('ecNombre').value = nombre;
+  document.getElementById('ecDesc').value   = desc;
+  openModal('editCatModal');
+}
+</script>
+{% endblock %}

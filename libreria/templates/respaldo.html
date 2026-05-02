@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Respaldo — LibreriaDB{% endblock %}
+{% block page_title %}Respaldo del Sistema{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h2>🗄️ Respaldo del Sistema</h2>
+</div>
+
+<div class="backup-grid">
+
+  <div class="backup-card">
+    <div class="backup-icon">📦</div>
+    <h3>Respaldo Completo (ZIP)</h3>
+    <p>Descarga todas las tablas en archivos CSV comprimidos en un ZIP con timestamp.</p>
+    <a href="{{ url_for('backup_zip') }}" class="btn btn-primary">
+      <i class="fa fa-download"></i> Descargar ZIP
+    </a>
+  </div>
+
+  <div class="backup-card">
+    <div class="backup-icon">📄</div>
+    <h3>Respaldo JSON</h3>
+    <p>Exporta todas las tablas en un único archivo JSON estructurado.</p>
+    <a href="{{ url_for('backup_json') }}" class="btn btn-secondary">
+      <i class="fa fa-code"></i> Descargar JSON
+    </a>
+  </div>
+
+  <div class="backup-card">
+    <div class="backup-icon">🗃️</div>
+    <h3>Respaldo de Base de Datos (.bak)</h3>
+    <p>Genera un archivo <strong>.bak</strong> nativo de SQL Server directamente en el servidor. Requiere permisos de BACKUP DATABASE.</p>
+    <a href="{{ url_for('backup_db') }}" class="btn btn-primary"
+       onclick="return confirm('¿Ejecutar BACKUP DATABASE en el servidor SQL?')">
+      <i class="fa fa-database"></i> Crear Backup .bak
+    </a>
+  </div>
+
+  <div class="backup-card">
+    <div class="backup-icon">📚</div>
+    <h3>Solo Libros (CSV)</h3>
+    <p>Exporta únicamente el catálogo de libros con sus categorías.</p>
+    <a href="{{ url_for('export_libros') }}" class="btn btn-secondary">
+      <i class="fa fa-file-csv"></i> Exportar Libros
+    </a>
+  </div>
+
+  <div class="backup-card">
+    <div class="backup-icon">🛒</div>
+    <h3>Solo Ventas (CSV)</h3>
+    <p>Exporta el historial completo de ventas.</p>
+    <a href="{{ url_for('export_ventas') }}" class="btn btn-secondary">
+      <i class="fa fa-file-csv"></i> Exportar Ventas
+    </a>
+  </div>
+
+</div>
+
+<div class="table-card" style="margin-top:32px">
+  <div class="table-header"><h3>📊 Resumen de tablas</h3></div>
+  <table>
+    <thead>
+      <tr><th>Tabla</th><th>Registros</th><th>Descripción</th></tr>
+    </thead>
+    <tbody>
+      {% for t in tabla_stats %}
+      <tr>
+        <td><strong>{{ t.tabla }}</strong></td>
+        <td><span class="badge badge-blue">{{ t.total }}</span></td>
+        <td class="muted">{{ t.desc }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

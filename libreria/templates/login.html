@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Login — LibreriaDB</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body class="login-body">
+
+<div class="login-bg">
+  <div class="login-card">
+
+    <div class="login-brand">
+      <span class="login-icon">📚</span>
+    </div>
+    <h1>LibreriaDB</h1>
+    <p>Sistema de Gestión de Biblioteca</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}" style="margin-bottom:18px">
+          <i class="fa fa-{% if category=='success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endwith %}
+
+    {% if error %}
+    <div class="alert alert-danger">
+      <i class="fa fa-exclamation-circle"></i> {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('login') }}">
+      <div class="form-group">
+        <label>Correo electrónico</label>
+        <input type="email" name="email" placeholder="usuario@email.com"
+               required autocomplete="email" value="{{ email_val or '' }}"/>
+      </div>
+      <div class="form-group" style="margin-top:14px">
+        <label>Contraseña</label>
+        <div class="input-pw-wrap">
+          <input type="password" name="password" id="pwInput"
+                 placeholder="••••••••" required autocomplete="current-password"/>
+          <button type="button" class="pw-toggle" onclick="togglePw()">
+            <i class="fa fa-eye" id="pwIcon"></i>
+          </button>
+        </div>
+      </div>
+      <label class="remember-label" style="margin-top:14px">
+        <input type="checkbox" name="remember" {% if remember %}checked{% endif %}/> Recordarme
+      </label>
+      <button type="submit" class="btn btn-primary login-btn">
+        <i class="fa fa-sign-in-alt"></i> &nbsp;Iniciar sesión
+      </button>
+    </form>
+
+  </div>
+</div>
+
+<script>
+function togglePw() {
+  const inp = document.getElementById('pwInput');
+  const ico = document.getElementById('pwIcon');
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    ico.className = 'fa fa-eye-slash';
+  } else {
+    inp.type = 'password';
+    ico.className = 'fa fa-eye';
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Ventas — LibreriaDB{% endblock %}
+{% block page_title %}Ventas{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h2>🛒 Ventas</h2>
+  <button class="btn btn-primary" onclick="openModal('addVentaModal')">
+    <i class="fa fa-plus"></i> Nueva venta
+  </button>
+</div>
+
+<div class="table-card">
+  <div class="table-header">
+    <h3>Registro de ventas ({{ ventas|length }})</h3>
+    <div class="table-controls">
+      <input class="search-box" id="searchVentas" placeholder="🔍 Buscar cliente..."
+             oninput="filterTable('searchVentas','ventasTable')"/>
+      <a href="{{ url_for('export_ventas') }}" class="btn btn-secondary btn-sm">
+        <i class="fa fa-file-csv"></i> Exportar CSV
+      </a>
+    </div>
+  </div>
+  <div class="table-scroll">
+    <table id="ventasTable">
+      <thead>
+        <tr><th>#</th><th>Cliente</th><th>Total</th><th>Fecha</th><th>Acciones</th></tr>
+      </thead>
+      <tbody>
+        {% for v in ventas %}
+        <tr>
+          <td>#{{ v.id }}</td>
+          <td><strong>{{ v.cliente }}</strong></td>
+          <td>${{ "{:,.2f}".format(v.total) }}</td>
+          <td>{{ v.fecha|string|truncate(16, killwords=True, end='') }}</td>
+          <td class="actions">
+            <a href="{{ url_for('ver_venta', id=v.id) }}" class="btn btn-secondary btn-sm btn-icon" title="Ver detalle">
+              <i class="fa fa-eye"></i>
+            </a>
+            <button class="btn btn-secondary btn-sm btn-icon"
+              onclick="editVenta({{ v.id }}, {{ v.cliente|tojson }}, {{ v.total }}, {{ v.fecha|string|tojson }})">
+              <i class="fa fa-pen"></i>
+            </button>
+            <button class="btn btn-danger btn-sm btn-icon"
+              onclick="confirmDelete('{{ url_for('delete_venta', id=v.id) }}', 'Venta #{{ v.id }}')">
+              <i class="fa fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty"><i class="fa fa-shopping-cart"></i> Sin ventas registradas</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── Modal Agregar ── -->
+<div class="modal-overlay" id="addVentaModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>➕ Nueva Venta</h3>
+      <button class="modal-close" onclick="closeModal('addVentaModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <form method="POST" action="{{ url_for('add_venta') }}">
+      <div class="form-group"><label>Cliente *</label><input name="cliente" required/></div>
+      <div class="form-group" style="margin-top:14px"><label>Total ($) *</label>
+        <input name="total" type="number" step="0.01" min="0" required/></div>
+      <div class="form-group" style="margin-top:14px"><label>Fecha (vacío = ahora)</label>
+        <input name="fecha" type="datetime-local"/></div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Guardar</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addVentaModal')">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal Editar ── -->
+<div class="modal-overlay" id="editVentaModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>✏️ Editar Venta</h3>
+      <button class="modal-close" onclick="closeModal('editVentaModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <form method="POST" id="editVentaForm" action="">
+      <div class="form-group"><label>Cliente *</label><input name="cliente" id="evCliente" required/></div>
+      <div class="form-group" style="margin-top:14px"><label>Total ($) *</label>
+        <input name="total" id="evTotal" type="number" step="0.01" min="0" required/></div>
+      <div class="form-group" style="margin-top:14px"><label>Fecha (vacío = sin cambio)</label>
+        <input name="fecha" id="evFecha" type="datetime-local"/></div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Actualizar</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editVentaModal')">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function editVenta(id, cliente, total, fecha) {
+  document.getElementById('editVentaForm').action = `/ventas/edit/${id}`;
+  document.getElementById('evCliente').value = cliente;
+  document.getElementById('evTotal').value   = total;
+  // Convert fecha string "YYYY-MM-DD HH:MM" to datetime-local format
+  if (fecha) {
+    var f = fecha.trim().replace(' ', 'T').substring(0, 16);
+    document.getElementById('evFecha').value = f;
+  } else {
+    document.getElementById('evFecha').value = '';
+  }
+  openModal('editVentaModal');
+}
+</script>
+{% endblock %}

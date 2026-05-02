@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Usuarios — LibreriaDB{% endblock %}
+{% block page_title %}Usuarios{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h2>👥 Usuarios del Sistema</h2>
+  <button class="btn btn-primary" onclick="openModal('addUserModal')">
+    <i class="fa fa-user-plus"></i> Nuevo usuario
+  </button>
+</div>
+
+<div class="table-card">
+  <div class="table-header">
+    <h3>Usuarios ({{ usuarios|length }})</h3>
+    <input class="search-box" id="searchUsers" placeholder="🔍 Buscar..."
+           oninput="filterTable('searchUsers','usersTable')"/>
+  </div>
+  <table id="usersTable">
+    <thead>
+      <tr><th>#</th><th>Nombre</th><th>Email</th><th>Estado</th><th>Registro</th><th>Acciones</th></tr>
+    </thead>
+    <tbody>
+      {% for u in usuarios %}
+      <tr>
+        <td>{{ u.IdUsuario }}</td>
+        <td><strong>{{ u.Nombre }}</strong></td>
+        <td>{{ u.Email }}</td>
+        <td>
+          <span class="badge {{ 'badge-green' if u.Activo else 'badge-red' }}">
+            {{ 'Activo' if u.Activo else 'Inactivo' }}
+          </span>
+        </td>
+        <td>{{ u.FechaCreacion|string|truncate(10, killwords=True, end='') }}</td>
+        <td class="actions">
+          <button class="btn btn-secondary btn-sm btn-icon"
+            onclick="editUser({{ u.IdUsuario }}, {{ u.Nombre|tojson }}, {{ u.Email|tojson }}, {{ 1 if u.Activo else 0 }})">
+            <i class="fa fa-pen"></i>
+          </button>
+          {% if u.IdUsuario != session_user_id %}
+          <button class="btn btn-danger btn-sm btn-icon"
+            onclick="confirmDelete('{{ url_for('delete_usuario', id=u.IdUsuario) }}', '{{ u.Nombre|replace("'","\\'") }}')">
+            <i class="fa fa-trash"></i>
+          </button>
+          {% else %}
+          <span class="badge badge-blue btn-sm" title="Eres tú">Tú</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty"><i class="fa fa-users"></i> Sin usuarios</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ── Modal Agregar ── -->
+<div class="modal-overlay" id="addUserModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>➕ Nuevo Usuario</h3>
+      <button class="modal-close" onclick="closeModal('addUserModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <form method="POST" action="{{ url_for('add_usuario') }}">
+      <div class="form-grid">
+        <div class="form-group"><label>Nombre *</label><input name="nombre" required/></div>
+        <div class="form-group"><label>Email *</label><input name="email" type="email" required/></div>
+        <div class="form-group"><label>Contraseña *</label><input name="password" type="password" required/></div>
+        <div class="form-group">
+          <label>Estado</label>
+          <select name="activo">
+            <option value="1">Activo</option>
+            <option value="0">Inactivo</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Crear usuario</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addUserModal')">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal Editar ── -->
+<div class="modal-overlay" id="editUserModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>✏️ Editar Usuario</h3>
+      <button class="modal-close" onclick="closeModal('editUserModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <form method="POST" id="editUserForm" action="">
+      <div class="form-grid">
+        <div class="form-group"><label>Nombre *</label><input name="nombre" id="euNombre" required/></div>
+        <div class="form-group"><label>Email *</label><input name="email" id="euEmail" type="email" required/></div>
+        <div class="form-group">
+          <label>Nueva contraseña</label>
+          <input name="password" type="password" placeholder="Dejar vacío = sin cambio"/>
+        </div>
+        <div class="form-group">
+          <label>Estado</label>
+          <select name="activo" id="euActivo">
+            <option value="1">Activo</option>
+            <option value="0">Inactivo</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Actualizar</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editUserModal')">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function editUser(id, nombre, email, activo) {
+  document.getElementById('editUserForm').action = `/usuarios/edit/${id}`;
+  document.getElementById('euNombre').value = nombre;
+  document.getElementById('euEmail').value  = email;
+  document.getElementById('euActivo').value = activo;
+  openModal('editUserModal');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>{% block title %}LibreriaDB{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <h1>📚 LibreriaDB</h1>
+    <span>Sistema de Gestión</span>
+  </div>
+  <nav>
+    <div class="nav-section">Principal</div>
+    <a href="{{ url_for('dashboard') }}" class="{% if active=='dashboard' %}active{% endif %}">
+      <i class="fa fa-chart-line"></i> Dashboard
+    </a>
+    <div class="nav-section">Catálogo</div>
+    <a href="{{ url_for('libros') }}" class="{% if active=='libros' %}active{% endif %}">
+      <i class="fa fa-book"></i> Libros
+    </a>
+    <a href="{{ url_for('categorias') }}" class="{% if active=='categorias' %}active{% endif %}">
+      <i class="fa fa-tags"></i> Categorías
+    </a>
+    <div class="nav-section">Ventas</div>
+    <a href="{{ url_for('ventas') }}" class="{% if active=='ventas' %}active{% endif %}">
+      <i class="fa fa-shopping-cart"></i> Ventas
+    </a>
+    <a href="{{ url_for('detalle_ventas') }}" class="{% if active=='detalle' %}active{% endif %}">
+      <i class="fa fa-list-check"></i> Detalle Ventas
+    </a>
+    <div class="nav-section">Admin</div>
+    <a href="{{ url_for('usuarios') }}" class="{% if active=='usuarios' %}active{% endif %}">
+      <i class="fa fa-users"></i> Usuarios
+    </a>
+    <a href="{{ url_for('respaldo') }}" class="{% if active=='respaldo' %}active{% endif %}">
+      <i class="fa fa-database"></i> Respaldo
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <strong>{{ current_user.Nombre }}</strong>
+    {{ current_user.Email }}
+    <br>
+    <a href="{{ url_for('logout') }}" class="btn-logout">
+      <i class="fa fa-sign-out-alt"></i> Cerrar sesión
+    </a>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <h2>{% block page_title %}{% endblock %}</h2>
+    <span class="meta">{{ now }}</span>
+  </div>
+  <div class="content">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">
+          <i class="fa fa-{% if category == 'success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+  </div>
+</div>
+
+<!-- Confirm Delete Modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="confirm-dialog">
+    <h3><i class="fa fa-triangle-exclamation" style="color:var(--red)"></i> ¿Confirmar eliminación?</h3>
+    <p id="confirmMsg">Esta acción no se puede deshacer.</p>
+    <div class="btns">
+      <button class="btn btn-secondary" onclick="closeConfirm()">Cancelar</button>
+      <a id="confirmBtn" href="#" class="btn btn-danger"><i class="fa fa-trash"></i> Eliminar</a>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

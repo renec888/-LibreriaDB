@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — LibreriaDB{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="icon">📚</div>
+    <div class="value">{{ stats.total_libros }}</div>
+    <div class="label">Libros en catálogo</div>
+  </div>
+  <div class="stat-card">
+    <div class="icon">🛒</div>
+    <div class="value">{{ stats.total_ventas }}</div>
+    <div class="label">Ventas realizadas</div>
+  </div>
+  <div class="stat-card">
+    <div class="icon">💰</div>
+    <div class="value">${{ "{:,.0f}".format(stats.ingresos) }}</div>
+    <div class="label">Ingresos totales</div>
+  </div>
+  <div class="stat-card">
+    <div class="icon">🏷️</div>
+    <div class="value">{{ stats.total_cats }}</div>
+    <div class="label">Categorías</div>
+  </div>
+  <div class="stat-card">
+    <div class="icon">👥</div>
+    <div class="value">{{ stats.total_usuarios }}</div>
+    <div class="label">Usuarios activos</div>
+  </div>
+  <div class="stat-card">
+    <div class="icon">⚠️</div>
+    <div class="value" style="color: {{ 'var(--red)' if stats.stock_bajo > 0 else 'var(--green)' }}">
+      {{ stats.stock_bajo }}
+    </div>
+    <div class="label">Stock bajo (&lt;5 unidades)</div>
+  </div>
+</div>
+
+<div class="two-col-grid">
+  <!-- Ventas recientes -->
+  <div class="table-card">
+    <div class="table-header">
+      <h3>📦 Ventas Recientes</h3>
+      <a href="{{ url_for('ventas') }}" class="btn btn-secondary btn-sm">Ver todas</a>
+    </div>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Cliente</th><th>Total</th><th>Fecha</th></tr>
+      </thead>
+      <tbody>
+        {% for v in recientes %}
+        <tr>
+          <td>#{{ v.id }}</td>
+          <td>{{ v.cliente }}</td>
+          <td>${{ "{:,.2f}".format(v.total) }}</td>
+          <td>{{ v.fecha|string|truncate(10, killwords=True, end='') }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="empty"><i class="fa fa-inbox"></i> Sin ventas</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Top libros -->
+  <div class="table-card">
+    <div class="table-header">
+      <h3>🏆 Top Libros Vendidos</h3>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Título</th><th>Vendidos</th></tr>
+      </thead>
+      <tbody>
+        {% for l in top_libros %}
+        <tr>
+          <td>{{ l.titulo }}</td>
+          <td><span class="badge badge-blue">{{ l.vendidos }} uds</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="2" class="empty"><i class="fa fa-chart-bar"></i> Sin datos</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

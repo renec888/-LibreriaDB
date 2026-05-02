@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Venta #{{ venta.id }} — LibreriaDB{% endblock %}
+{% block page_title %}Detalle de Venta{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h2>🧾 Venta #{{ venta.id }}</h2>
+  <a href="{{ url_for('ventas') }}" class="btn btn-secondary">
+    <i class="fa fa-arrow-left"></i> Volver a Ventas
+  </a>
+</div>
+
+<!-- Info de la venta -->
+<div class="info-card" style="margin-bottom:24px">
+  <div class="info-grid">
+    <div class="info-item">
+      <span class="info-label">Cliente</span>
+      <span class="info-value">{{ venta.cliente }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Fecha</span>
+      <span class="info-value">{{ venta.fecha|string|truncate(16, killwords=True, end='') }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Total</span>
+      <span class="info-value total-value">${{ "{:,.2f}".format(venta.total) }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Líneas</span>
+      <span class="info-value">{{ detalle|length }} producto(s)</span>
+    </div>
+  </div>
+</div>
+
+<!-- Detalle -->
+<div class="table-card">
+  <div class="table-header">
+    <h3>📋 Productos en esta venta</h3>
+    <a href="{{ url_for('detalle_ventas') }}" class="btn btn-secondary btn-sm">
+      Ver todos los detalles
+    </a>
+  </div>
+  <table>
+    <thead>
+      <tr><th>#</th><th>Libro</th><th>Cantidad</th><th>Precio Unit.</th><th>Subtotal</th></tr>
+    </thead>
+    <tbody>
+      {% for d in detalle %}
+      <tr>
+        <td>{{ d.id }}</td>
+        <td>{{ d.titulo or '(libro eliminado)' }}</td>
+        <td>{{ d.cantidad }}</td>
+        <td>${{ "{:,.2f}".format(d.precio_unitario) }}</td>
+        <td><strong>${{ "{:,.2f}".format(d.cantidad * d.precio_unitario) }}</strong></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="empty"><i class="fa fa-box-open"></i> Sin productos en esta venta</td></tr>
+      {% endfor %}
+    </tbody>
+    {% if detalle %}
+    <tfoot>
+      <tr style="border-top:2px solid var(--border)">
+        <td colspan="4" style="text-align:right;padding:14px 16px;color:var(--muted);font-weight:600">TOTAL</td>
+        <td style="padding:14px 16px;font-weight:700;color:var(--gold);font-size:1.05rem">
+          ${{ "{:,.2f}".format(venta.total) }}
+        </td>
+      </tr>
+    </tfoot>
+    {% endif %}
+  </table>
+</div>
+{% endblock %}
